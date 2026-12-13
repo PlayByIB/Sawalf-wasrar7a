@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سوالف وصراحة</title>
+<style>
+:root{--bg:#171923;--panel:#242938;--text:#f7f7fb;--muted:#b8bdcc;--accent:#a78bfa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif;min-height:100vh;display:flex;justify-content:center;padding:22px}
+main{width:min(760px,100%);text-align:center;display:flex;flex-direction:column;gap:16px}
+h1{font-size:clamp(28px,6vw,42px);margin:12px 0 0}
+.subtitle{color:var(--muted);margin:0 0 8px}
+.dice{background:var(--panel);border-radius:20px;padding:18px;font-size:48px;min-height:100px;display:grid;place-items:center}
+button{border:0;border-radius:12px;padding:13px 17px;font: bold 16px Tahoma;cursor:pointer}
+.roll{background:var(--accent);color:#171923;align-self:center;padding-inline:32px}
+.categories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cat{color:#171923;min-height:55px}
+.status{color:var(--muted);font-size:14px;min-height:22px}
+.card{background:var(--panel);border-radius:20px;padding:28px 20px;min-height:190px;display:flex;flex-direction:column;justify-content:center;gap:18px}
+.card h2{font-size:20px;margin:0;color:var(--accent)}
+.question{font-size:clamp(19px,4vw,25px);line-height:1.8;margin:0}
+.actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.secondary{background:#343b4e;color:var(--text)}
+@media(max-width:440px){.categories{grid-template-columns:repeat(2,minmax(0,1fr))}body{padding:16px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>سوالف وصراحة</h1>
+  <p class="subtitle">ارمِ النرد، اختر القسم، وجاوب بكل صراحة!</p>
+  <div class="dice" id="dice">🎲</div>
+  <button class="roll" onclick="rollDice()">ارمِ النرد</button>
+  <section class="categories" id="categories"></section>
+  <div class="status" id="status">ابدأ برمي النرد أو اختر أي قسم مباشرة</div>
+  <section class="card">
+    <h2 id="categoryTitle">جاهزين للسوالف؟</h2>
+    <p class="question" id="question">اضغط على «ارمِ النرد» عشان يطلع لك قسم، ثم اضغط على القسم لعرض سؤال.</p>
+  </section>
+  <div class="actions">
+    <button class="secondary" onclick="nextQuestion()">سؤال جديد من نفس القسم</button>
+    <button class="secondary" onclick="resetGame()">إعادة الأسئلة</button>
+  </div>
+</main>
+<script>
+const QUESTIONS = {
+"أهل":[
+"وش أكثر موقف عائلي للحين تضحك إذا تذكرته؟","مين أكثر شخص بالعائلة يفهمك بدون ما تتكلم؟","وش عادة ورثتها من أهلك وما انتبهت لها إلا لما كبرت؟","لو تقدر تعيد يوم واحد مع العائلة، أي يوم تختار؟","وش أكلة تذكرك ببيت أهلك؟","مين بالعائلة يعطي أفضل نصيحة؟","وش أكثر شيء تحبه في جمعتنا العائلية؟","هل فيه موقف قديم فهمته غلط وبعدها اكتشفت الحقيقة؟","وش صفة تتمنى تكون موجودة أكثر بين أفراد العائلة؟","مين أكثر شخص بالعائلة يشبهك في الطباع؟","وش شيء نفسك تقوله لأحد من أهلك وما لقيت الفرصة؟","وش أجمل ذكرى لك مع أحد والديك؟"
+],
+"أصدقاء":[
+"وش أول انطباع أخذته عن أقرب صديق لك؟","مين من أصدقائك يعرف متى تكون مو بخير حتى لو قلت العكس؟","وش أكثر موقف مضحك صار لكم وما تنسونه؟","هل سبق جاملت صديق وأنت مو مقتنع؟","وش الصفة اللي ما تتنازل عنها في الصداقة؟","مين الصديق اللي ممكن تسافر معه بدون تخطيط؟","وش أكثر شيء ممكن ينهي صداقتك مع شخص؟","هل تفضل الصديق الصريح حتى لو كلامه يزعل؟","وش موقف خلاك تعرف قيمة صديق لك؟","مين من الموجودين تتوقع يحتفظ بسر مهما صار؟","وش أغرب عذر استخدمته عشان تلغي طلعة؟","هل سبق اشتقت لصديق وما بادرت تكلمه؟"
+],
+"حب":[
+"وش أكثر شيء يجذبك في شخصية الإنسان؟","هل تؤمن بالحب من أول نظرة أو يحتاج وقت؟","وش التصرف البسيط اللي يخليك تحس بالاهتمام؟","بالنسبة لك، وش أهم: التفاهم أو التشابه؟","هل تفضل الشخص اللي يعبر بالكلام أو بالأفعال؟","وش الشيء اللي ما ممكن تتنازل عنه في العلاقة؟","هل الغيرة دليل حب دائماً؟","وش أكثر شيء يخرب العلاقة حتى لو فيه مشاعر؟","كم طفل تفكر تنجبه؟","وش معنى الأمان العاطفي بالنسبة لك؟","هل تفضل علاقة هادئة أو مليانة مفاجآت؟","وش أجمل طريقة ممكن أحد يعبر فيها عن حبه لك؟"
+],
+"بزنس":[
+"لو عندك رأس مال بسيط، وش المشروع اللي تبدأ فيه؟","وش مهارة تتمنى تتقنها وتستفيد منها مادياً؟","هل تفضل وظيفة مستقرة أو مشروعك الخاص؟ وليه؟","وش أكبر مخاطرة مهنية ممكن تقدم عليها؟","لو فشل مشروعك الأول، وش أول خطوة بتسويها؟","مين الشخص اللي تتمنى يكون مرشدك المهني؟","وش أهم: الفكرة أو التنفيذ؟","هل تفضل تشتغل لحالك أو ضمن فريق؟","وش عادة يومية ممكن ترفع إنتاجيتك؟","كيف تتصرف إذا اختلفت مع مديرك في قرار؟","وش أكثر شيء يحمسك في بيئة العمل؟","هل تقبل راتب أقل مقابل خبرة أقوى؟"
+],
+"أنا":[
+"وش أكثر صفة تحبها في نفسك؟","وش شيء اكتشفته عن نفسك مؤخراً؟","متى تحس أنك على طبيعتك تماماً؟","وش قرار صغير غيّر يومك للأفضل؟","وش أكثر شيء تخاف تفشل فيه؟","هل تهتم برأي الناس أكثر مما تتمنى؟","وش عادة ودك تتخلص منها؟","متى آخر مرة فاجأت نفسك بشيء سويته؟","وش إنجاز بسيط ما تعطيه حقه؟","لو توصف نفسك بثلاث كلمات، وش بتقول؟","وش أكثر موقف علّمك تعتمد على نفسك؟","هل تسامح نفسك بسهولة على الأخطاء؟"
+]};
+const COLORS={"أهل":"#F4A261","أصدقاء":"#54B7A5","حب":"#E879A9","بزنس":"#6EA8FE","أنا":"#B39DDB"};
+const used={}; Object.keys(QUESTIONS).forEach(k=>used[k]=new Set());
+let selected=null;
+const categories=document.getElementById('categories');
+Object.keys(QUESTIONS).forEach(name=>{const b=document.createElement('button');b.className='cat';b.textContent=name;b.style.background=COLORS[name];b.onclick=()=>showQuestion(name);categories.appendChild(b)});
+function rollDice(){selected=Object.keys(QUESTIONS)[Math.floor(Math.random()*Object.keys(QUESTIONS).length)];document.getElementById('dice').textContent='🎲 '+selected;document.getElementById('dice').style.color=COLORS[selected];document.getElementById('status').textContent=`طلع لك قسم «${selected}» — اضغط عليه لعرض السؤال`;document.getElementById('categoryTitle').textContent='القسم المختار: '+selected;document.getElementById('categoryTitle').style.color=COLORS[selected]}
+function showQuestion(category){selected=category;const available=QUESTIONS[category].map((_,i)=>i).filter(i=>!used[category].has(i));if(!available.length){document.getElementById('status').textContent=`خلصت أسئلة قسم ${category}! اضغطوا «إعادة الأسئلة» للعب من جديد.`;return}const i=available[Math.floor(Math.random()*available.length)];used[category].add(i);document.getElementById('categoryTitle').textContent='قسم '+category;document.getElementById('categoryTitle').style.color=COLORS[category];document.getElementById('question').textContent=QUESTIONS[category][i];document.getElementById('status').textContent=`متبقي في قسم ${category}: ${QUESTIONS[category].length-used[category].size} سؤال`;document.getElementById('dice').textContent='🎲 '+category;document.getElementById('dice').style.color=COLORS[category]}
+function nextQuestion(){if(!selected){document.getElementById('status').textContent='ارمِ النرد أو اختاري أحد الأقسام أولاً.';return}showQuestion(selected)}
+function resetGame(){Object.keys(used).forEach(k=>used[k].clear());selected=null;document.getElementById('status').textContent='تمت إعادة جميع الأسئلة. ابدأوا من جديد!';document.getElementById('categoryTitle').textContent='جاهزين للسوالف؟';document.getElementById('categoryTitle').style.color='var(--accent)';document.getElementById('question').textContent='تمت إعادة الأسئلة؛ ارمي النرد وابدأوا اللعب.';document.getElementById('dice').textContent='🎲';document.getElementById('dice').style.color='var(--text)'}
+</script>
+</body>
+</html>
